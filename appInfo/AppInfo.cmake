@@ -21,7 +21,7 @@ include_directories(${CMAKE_CURRENT_LIST_DIR}/output)
 if(MSVC)
     add_compile_options(/utf-8)
     add_link_options(/MANIFEST:NO)
-else()
+elseif(NOT ANDROID)
     add_compile_options(-finput-charset=UTF-8 -fexec-charset=UTF-8)
 endif()
 

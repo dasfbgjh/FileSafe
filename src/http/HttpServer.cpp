@@ -324,8 +324,9 @@ bool HttpServer::listen( const std::string &host, unsigned short port ) {
         m_acceptor.bind( endpoint );
         m_acceptor.listen( asio::socket_base::max_listen_connections );
 
+        m_port = m_acceptor.local_endpoint().port();
         m_running = true;
-        LOG_INFO << "HTTP 服务开始监听: " + host + ":" + std::to_string( port );
+        LOG_INFO << "HTTP 服务开始监听: " + host + ":" + std::to_string( m_port );
         doAccept();
         return true;
     } catch ( const std::exception &e ) {
@@ -341,7 +342,12 @@ void HttpServer::stop() {
 
     error_code ec;
     m_acceptor.close( ec );
+    m_ioc.stop();
     LOG_INFO << "HTTP 服务已停止";
+}
+
+unsigned short HttpServer::port() const {
+    return m_port;
 }
 
 asio::io_context &HttpServer::getIoContext() {

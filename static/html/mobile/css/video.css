@@ -1,0 +1,339 @@
+/* ---------- 视频预览 ---------- */
+
+.video-player {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    background: #000;
+    color: #fff;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+}
+
+.video-player.landscape {
+    inset: auto;
+    top: 0;
+    left: 0;
+    width: 100vh;
+    height: 100vw;
+    transform-origin: top left;
+    transform: translateX(100vw) rotate(90deg);
+}
+
+.video-player video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: #000;
+}
+
+.video-gesture {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    touch-action: none;
+}
+
+.video-ui {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .22s ease;
+    background: linear-gradient(180deg, #000000a6, #00000000 22%, #00000000 60%, #000000cc);
+}
+
+.video-player.ui-visible .video-ui {
+    opacity: 1;
+}
+
+.video-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding:
+        calc(env(safe-area-inset-top) + 12px)
+        calc(env(safe-area-inset-right) + 16px)
+        12px
+        calc(env(safe-area-inset-left) + 16px);
+}
+
+.video-title {
+    flex: 1;
+    min-width: 0;
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.35;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-shadow: 0 1px 6px #000000a6;
+}
+
+.video-center {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+}
+
+.video-big {
+    display: grid;
+    place-items: center;
+    width: 74px;
+    height: 74px;
+    border: 0;
+    border-radius: 50%;
+    color: #fff;
+    background: #00000066;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    opacity: 0;
+    transform: scale(.86);
+    transition: opacity .2s ease, transform .2s ease;
+    pointer-events: none;
+}
+
+.video-big svg {
+    width: 34px;
+    height: 34px;
+}
+
+.video-player.paused .video-big,
+.video-player.ended .video-big {
+    opacity: 1;
+    transform: scale(1);
+    pointer-events: auto;
+}
+
+.video-big:active {
+    transform: scale(.92);
+}
+
+.video-hint {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    padding: 10px 16px;
+    border-radius: 12px;
+    background: #000000b3;
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: .02em;
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity .15s ease;
+    pointer-events: none;
+}
+
+.video-hint.show {
+    opacity: 1;
+}
+
+.video-speed {
+    position: absolute;
+    top: calc(env(safe-area-inset-top) + 54px);
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 5px 13px;
+    border-radius: 999px;
+    background: #000000b3;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: .06em;
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity .15s ease;
+    pointer-events: none;
+}
+
+.video-speed.show {
+    opacity: 1;
+}
+
+.video-volume {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    border-radius: 14px;
+    background: #000000b3;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    opacity: 0;
+    transition: opacity .15s ease;
+    pointer-events: none;
+}
+
+.video-volume.show {
+    opacity: 1;
+}
+
+.video-volume-icon {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    color: #fff;
+}
+
+.video-volume-icon svg {
+    width: 22px;
+    height: 22px;
+}
+
+.video-volume-bar {
+    position: relative;
+    width: 96px;
+    height: 6px;
+    border-radius: 999px;
+    background: #ffffff33;
+    overflow: hidden;
+}
+
+.video-volume-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--accent), #8b5cf6);
+}
+
+.video-volume-value {
+    min-width: 38px;
+    font-size: 12.5px;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    color: #ffffffd9;
+}
+
+.video-bottom {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding:
+        0
+        calc(env(safe-area-inset-right) + 12px)
+        calc(env(safe-area-inset-bottom) + 10px)
+        calc(env(safe-area-inset-left) + 12px);
+}
+
+.video-progress {
+    position: relative;
+    display: flex;
+    align-items: center;
+    height: 20px;
+    pointer-events: auto;
+    touch-action: none;
+    cursor: pointer;
+}
+
+.video-progress::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 4px;
+    border-radius: 999px;
+    background: #ffffff33;
+}
+
+.video-buffer {
+    position: absolute;
+    left: 0;
+    width: 0;
+    height: 4px;
+    border-radius: 999px;
+    background: #ffffff4d;
+}
+
+.video-fill {
+    position: absolute;
+    left: 0;
+    width: 0;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--accent);
+}
+
+.video-knob {
+    position: absolute;
+    left: 0;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #fff;
+    transform: translateX(-50%);
+    box-shadow: 0 1px 6px #00000080;
+    pointer-events: none;
+}
+
+.video-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.video-btn {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border: 0;
+    border-radius: 50%;
+    color: #fff;
+    background: transparent;
+    pointer-events: auto;
+    transition: background .15s, transform .12s;
+}
+
+.video-btn svg {
+    width: 24px;
+    height: 24px;
+}
+
+.video-btn:active {
+    background: #ffffff26;
+    transform: scale(.92);
+}
+
+.video-btn.off {
+    color: #ffffff80;
+}
+
+.video-player.gesture-off .video-gesture {
+    cursor: default;
+}
+
+.video-time {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12.5px;
+    font-variant-numeric: tabular-nums;
+    color: #ffffffd9;
+    text-shadow: 0 1px 4px #000000a6;
+}
+
+.video-time-sep {
+    opacity: .55;
+}
+
+.video-spacer {
+    flex: 1;
+}

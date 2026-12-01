@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
+    <meta name="color-scheme" content="dark light">
+    <title>图片库</title>
+    <link rel="stylesheet" href="css/index.css">
+    <link rel="stylesheet" href="css/images.css">
+    <script src="js/theme.js"></script>
+</head>
+
+<body class="gallery-page">
+    <div id="galleryScroll" class="gallery-scroll">
+        <div id="galleryGrid" class="gallery-grid"></div>
+        <div id="galleryEmpty" class="gallery-empty hidden"></div>
+    </div>
+
+    <button id="shuffleBtn" class="gallery-shuffle hidden" title="洗牌">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M16 3h5v5" />
+            <path d="M4 20L21 3" />
+            <path d="M21 16v5h-5" />
+            <path d="M15 15l6 6" />
+            <path d="M4 4l5 5" />
+        </svg>
+    </button>
+
+    <div id="viewer" class="viewer hidden">
+        <div id="viewerStage" class="viewer-stage">
+            <img id="viewerImg" alt="" draggable="false">
+        </div>
+        <button id="viewerClose" class="viewer-close" title="关闭">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"
+                stroke-linecap="round">
+                <path d="M4 4l8 8M12 4l-8 8" />
+            </svg>
+        </button>
+        <div id="viewerCaption" class="viewer-caption"></div>
+    </div>
+
+    <script src="js/images.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FileSafe</string>
+    <string name="storage_permission_title">需要存储权限</string>
+    <string name="storage_permission_required">FileSafe 需要「所有文件访问」权限，用于把加密库保存到 .FileSafe 目录，并把导出文件写入下载目录。</string>
+    <string name="storage_permission_note">授权完成后返回应用，会自动继续启动</string>
+    <string name="storage_permission_action">前往授权</string>
+    <string name="service_start_failed">本地服务启动失败，请重新打开应用重试</string>
+    <string name="notification_channel">本地服务</string>
+    <string name="notification_title">FileSafe 运行中</string>
+    <string name="notification_text_starting">本地加密服务正在启动</string>
+    <string name="notification_text">本地加密服务运行中，点击返回应用</string>
+    <string name="notification_stop">停止</string>
+    <string name="press_again_to_exit">再按一次退出 FileSafe</string>
+</resources>

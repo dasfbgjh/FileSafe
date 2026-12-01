@@ -5,6 +5,7 @@
 #include <boost/json.hpp>
 
 #include <chrono>
+#include <cctype>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
@@ -30,6 +31,23 @@ boost::json::array filesJson( const std::vector<cryptostore::FileEntry> &files )
     return items;
 }
 
+bool isMobileUserAgent( const std::string &userAgent ) {
+    std::string lower;
+    lower.reserve( userAgent.size() );
+    for ( char c : userAgent ) {
+        lower += static_cast<char>( std::tolower( static_cast<unsigned char>( c ) ) );
+    }
+
+    const char *keywords[] = { "mobile", "android", "iphone", "ipad", "ipod",
+                               "windows phone", "blackberry", "opera mini", "iemobile" };
+    for ( const char *keyword : keywords ) {
+        if ( lower.find( keyword ) != std::string::npos ) {
+            return true;
+        }
+    }
+    return false;
+}
+
 } // namespace
 
 App::App( const fs::path &dataDir, const fs::path &outputDir )
@@ -43,16 +61,20 @@ App::~App() {
     m_queue.stop();
 }
 
-bool App::run( unsigned short port ) {
+bool App::start( unsigned short port, const std::string &host ) {
+    if ( m_running ) {
+        return true;
+    }
+
     LOG_INFO << "正在注册 HTTP 路由";
     registerRoutes();
 
-    if ( !m_server.listen( "127.0.0.1", port ) ) {
-        LOG_ERROR << "监听端口失败: " + std::to_string( port );
+    if ( !m_server.listen( host, port ) ) {
+        LOG_ERROR << "监听端口失败: " + host + ":" + std::to_string( port );
         return false;
     }
 
-    LOG_INFO << "HTTP 服务已启动: http://127.0.0.1:" + std::to_string( port );
+    LOG_INFO << "HTTP 服务已启动: http://" + host + ":" + std::to_string( m_server.port() );
     LOG_INFO << "存储目录: " << m_dataDir;
     LOG_INFO << "导出目录: " << m_outputDir;
 
@@ -62,13 +84,43 @@ bool App::run( unsigned short port ) {
 
     m_queue.start();
 
-    LOG_INFO << "开始处理请求, 按 Ctrl+C 退出";
-    m_server.getIoContext().run();
+    m_running = true;
+    m_ioThread = std::thread( [this] {
+        LOG_INFO << "开始处理请求";
+        m_server.getIoContext().run();
+        LOG_INFO << "事件循环已退出";
+    } );
+    return true;
+}
 
-    LOG_INFO << "事件循环已退出, 正在停止任务队列";
+void App::stop() {
+    if ( !m_running ) {
+        return;
+    }
+    m_running = false;
+
+    m_server.stop();
+    if ( m_ioThread.joinable() ) {
+        m_ioThread.join();
+    }
+
+    LOG_INFO << "正在停止任务队列";
     m_queue.stop();
     LOG_INFO << "服务已停止";
-    return true;
+}
+
+void App::wait() {
+    if ( m_ioThread.joinable() ) {
+        m_ioThread.join();
+    }
+}
+
+bool App::running() const {
+    return m_running;
+}
+
+unsigned short App::port() const {
+    return m_server.port();
 }
 
 void App::fail( Response &resp, int code, const std::string &reason, const std::string &message ) {
@@ -342,7 +394,25 @@ void App::handleExport( const Request &req, Response &resp ) {
         return;
     }
 
-    fs::path destRoot = m_outputDir / utils::toPath( session.dir );
+    fs::path base = m_outputDir;
+    std::string destField = utils::jsonStringField( body, "dest" );
+    if ( !destField.empty() ) {
+        fs::path candidate = utils::toPath( destField );
+        if ( !candidate.is_absolute() ) {
+            fail( resp, 400, "Bad Request", "导出目录必须是绝对路径" );
+            return;
+        }
+
+        std::error_code ec;
+        fs::create_directories( candidate, ec );
+        if ( !fs::is_directory( candidate ) ) {
+            fail( resp, 400, "Bad Request", "导出目录不可用: " + destField );
+            return;
+        }
+        base = candidate;
+    }
+
+    fs::path destRoot = base / utils::toPath( session.dir );
     std::string title = "导出 " + ( path.empty() ? session.dir : path ) + " 到 " + destRoot.u8string();
 
     std::string id = m_queue.submitExport( session.dir, session.password, path, destRoot, title );
@@ -465,8 +535,10 @@ bool App::serveResource( Response &resp, const std::string &resName ) {
     if ( !utils::loadResource( resName, content ) ) {
         return false;
     }
+    resp.setStatus( 200, "OK" );
     resp.body = std::move( content );
     resp.headers["Content-Type"] = HttpServer::contentType( utils::toPath( resName ) );
+    resp.headers["Cache-Control"] = "no-cache";
     return true;
 }
 
@@ -474,7 +546,7 @@ void App::redirectPage( Response &resp, const std::string &path ) {
     std::string html = "<html>"
                        "<head> <title>重定向页</title> </head>"
                        "<body> <script>";
-    html += "var params = window.location.search; window.location.href = '" + path + "' + params;";
+    html += "var params = window.location.search; window.location.replace('" + path + "' + params);";
     html += "</script> </body>"
             "</html>";
     resp.setHtml( html );
@@ -482,10 +554,13 @@ void App::redirectPage( Response &resp, const std::string &path ) {
 
 void App::handleStatic( const Request &req, Response &resp ) {
     std::string path = utils::urlDecode( req.target );
-    LOG_DEBUG << "静态资源请求: " + path;
+    std::string userAgent = utils::findHeader( req.headers, "User-Agent" );
+    std::string prefix = std::string( RESOURCE_PREFIX ) +
+                         ( isMobileUserAgent( userAgent ) ? "/mobile" : "/pc" );
 
-    std::string fullPath = std::string( RESOURCE_PREFIX ) + path;
-    if ( serveResource( resp, fullPath ) ) {
+    LOG_DEBUG << "静态资源请求: " + path + ", 资源前缀: " + prefix;
+
+    if ( serveResource( resp, prefix + path ) ) {
         return;
     }
 
@@ -494,16 +569,19 @@ void App::handleStatic( const Request &req, Response &resp ) {
         while ( base.size() > 0 && base.back() == '/' )
             base.pop_back();
 
-        if ( utils::resourceExists( std::string( RESOURCE_PREFIX ) + base + "/index.html" ) ) {
+        if ( utils::resourceExists( prefix + base + "/index.html" ) ) {
             redirectPage( resp, base + "/index.html" );
             return;
         }
-        if ( utils::resourceExists( std::string( RESOURCE_PREFIX ) + base + ".html" ) ) {
+        if ( utils::resourceExists( prefix + base + ".html" ) ) {
             redirectPage( resp, base + ".html" );
             return;
         }
     }
 
+    if ( serveResource( resp, std::string( RESOURCE_PREFIX ) + "/common" + path ) ) {
+        return;
+    }
+
     resp.setStatus( 404, "Not Found" );
-    serveResource( resp, std::string( RESOURCE_PREFIX ) + "/404.html" );
 }

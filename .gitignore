@@ -20,7 +20,10 @@ CMakeUserPresets.json
 
 
 /build
+/build-*
 /appInfo/output
+/resource/output
+/resource/host/build
 /bin/test*
 /bin/webview*
 

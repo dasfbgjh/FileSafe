@@ -34,6 +34,7 @@ bool SessionStore::get( const std::string &token, Session &out ) {
     if ( it == m_sessions.end() ) {
         return false;
     }
+    it->second.expires = std::chrono::steady_clock::now() + TTL;
     out = it->second;
     return true;
 }

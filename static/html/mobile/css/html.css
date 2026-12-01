@@ -1,0 +1,65 @@
+.html-body {
+    display: flex;
+    flex-direction: column;
+}
+
+.html-bar {
+    flex: none;
+    display: flex;
+    gap: 8px;
+    padding: 8px 12px;
+    background: var(--topbar-bg);
+    border-bottom: 1px solid var(--border);
+}
+
+.html-mode {
+    flex: none;
+    padding: 6px 16px;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--muted);
+    background: var(--input-bg);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+}
+
+.html-mode.active {
+    color: var(--accent);
+    border-color: var(--accent);
+    background: var(--row-active);
+}
+
+.html-content {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+}
+
+.html-render {
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    border: 0;
+    background: #ffffff;
+}
+
+.html-text {
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    margin: 0;
+    padding: 14px 16px;
+    box-sizing: border-box;
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+    background: var(--code-bg);
+    color: var(--text);
+    font-family: "Cascadia Mono", Consolas, "Courier New", monospace;
+    font-size: 13px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    tab-size: 4;
+}

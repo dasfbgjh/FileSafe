@@ -11,18 +11,21 @@
     const dirText = document.getElementById("dirText");
     const countText = document.getElementById("countText");
     const refreshBtn = document.getElementById("refreshBtn");
+    const shuffleBtn = document.getElementById("shuffleBtn");
     const lightbox = document.getElementById("lightbox");
     const lightboxStage = document.getElementById("lightboxStage");
     const lightboxImg = document.getElementById("lightboxImg");
     const lightboxCaption = document.getElementById("lightboxCaption");
+    const lightboxClose = document.getElementById("lightboxClose");
 
-    const BATCH_SIZE = 24;
+    const BATCH_SIZE = 42;
     const ZOOM_STEP = 1.15;
     const ZOOM_MAX_RATIO = 8;
     const GRID_ROW = 4;
     const GRID_GAP = 6;
 
     let pendingFiles = [];
+    let currentImages = [];
     let renderedCount = 0;
     let imageObserver = null;
     let sentinelObserver = null;
@@ -169,6 +172,11 @@
         applyZoom();
     }, { passive: false });
 
+    lightboxClose.addEventListener("click", function (event) {
+        event.stopPropagation();
+        closeLightbox();
+    });
+
     lightbox.addEventListener("click", function (event) {
         if (event.target === lightboxImg) return;
         closeLightbox();
@@ -188,6 +196,7 @@
         countText.textContent = images.length + " 张";
         resetList();
 
+        currentImages = images;
         pendingFiles = images;
         renderedCount = 0;
 
@@ -297,6 +306,7 @@
             sentinelObserver = null;
         }
         pendingFiles = [];
+        currentImages = [];
         renderedCount = 0;
         grid.innerHTML = "";
         sentinel.classList.add("hidden");
@@ -372,6 +382,22 @@
         render(images);
     }
 
+    function shuffle() {
+        if (currentImages.length < 2) return;
+
+        const images = currentImages.slice();
+        for (let i = images.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            const temp = images[i];
+            images[i] = images[j];
+            images[j] = temp;
+        }
+
+        render(images);
+        window.scrollTo(0, 0);
+    }
+
+    shuffleBtn.addEventListener("click", shuffle);
     refreshBtn.addEventListener("click", load);
 
     load();

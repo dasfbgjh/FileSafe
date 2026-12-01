@@ -1,4 +1,4 @@
-#include "App.h"
+#include "FileSafeService.h"
 #include "Logger.hpp"
 #include "Utils.h"
 
@@ -52,17 +52,22 @@ fs::path resolveDir( const std::string &option, const char *defaultName ) {
 } // namespace
 
 int main( int argc, char *argv[] ) {
+#ifdef _WIN32
     system( "chcp 65001 >nul" );
+#endif
 
     utils::setAppDirectory( argc > 0 ? argv[0] : nullptr );
     CLI::App cli{ "FileSafe 文件加密服务" };
     cli.set_help_flag( "-h,--help", "显示帮助信息并退出" );
 
     int port = 8080;
+    std::string host = "127.0.0.1";
     std::string logLevel = "info";
     std::string dataDirOption;
     std::string outputDirOption;
 
+    cli.add_option( "-H,--host", host, "监听地址" )
+        ->default_val( "127.0.0.1" );
     cli.add_option( "-p,--port", port, "监听端口" )
         ->default_val( 8080 )
         ->check( CLI::Range( 1, 65535 ) );
@@ -80,17 +85,26 @@ int main( int argc, char *argv[] ) {
     fs::path dataDir = resolveDir( dataDirOption, "data" );
     fs::path outputDir = resolveDir( outputDirOption, "output" );
 
-    LOG_INFO << "程序启动, 端口: " + std::to_string( listenPort ) + ", 日志等级: " + logLevel;
+    LOG_INFO << "程序启动, 地址: " + host + ", 端口: " + std::to_string( listenPort ) + ", 日志等级: " + logLevel;
     LOG_DEBUG << "程序所在目录: " + utils::appDirectory().u8string();
     LOG_INFO << "存储目录: " + dataDir.u8string();
     LOG_INFO << "导出目录: " + outputDir.u8string();
 
-    App application( dataDir, outputDir );
-    bool success = application.run( listenPort );
-    if ( success ) {
-        LOG_INFO << "程序正常退出";
-    } else {
+    filesafe::ServiceConfig config;
+    config.dataDir = dataDir;
+    config.outputDir = outputDir;
+    config.host = host;
+    config.port = listenPort;
+
+    filesafe::Service service;
+    if ( !service.start( config ) ) {
         LOG_ERROR << "程序异常退出";
+        return 1;
     }
-    return success ? 0 : 1;
+
+    LOG_INFO << "服务运行中, 按 Ctrl+C 退出";
+    service.wait();
+    service.stop();
+    LOG_INFO << "程序正常退出";
+    return 0;
 }

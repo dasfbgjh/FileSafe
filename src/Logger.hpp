@@ -1,6 +1,7 @@
 #ifndef LOGGER_H
 #define LOGGER_H
 
+#include <functional>
 #include <mutex>
 #include <iostream>
 #include <fstream>
@@ -16,13 +17,15 @@
 #include <set>
 #include <thread>
 
-#define LOG_DEBUG Logger::OStream( Logger::Level::DEBUG, __LINE__, __FILE__, __func__ )
-#define LOG_LOG Logger::OStream( Logger::Level::LOG, __LINE__, __FILE__, __func__ )
-#define LOG_INFO Logger::OStream( Logger::Level::INFO, __LINE__, __FILE__, __func__ )
-#define LOG_WARN Logger::OStream( Logger::Level::WARN, __LINE__, __FILE__, __func__ )
-#define LOG_ERROR Logger::OStream( Logger::Level::ERR, __LINE__, __FILE__, __func__ )
+#define LOG_CLASS Logger
 
-class Logger {
+#define LOG_DEBUG LOG_CLASS::OStream( LOG_CLASS::Level::DEBUG, __LINE__, __FILE__, __func__ )
+#define LOG_LOG LOG_CLASS::OStream( LOG_CLASS::Level::LOG, __LINE__, __FILE__, __func__ )
+#define LOG_INFO LOG_CLASS::OStream( LOG_CLASS::Level::INFO, __LINE__, __FILE__, __func__ )
+#define LOG_WARN LOG_CLASS::OStream( LOG_CLASS::Level::WARN, __LINE__, __FILE__, __func__ )
+#define LOG_ERROR LOG_CLASS::OStream( LOG_CLASS::Level::ERR, __LINE__, __FILE__, __func__ )
+
+class LOG_CLASS {
 public:
     class OStream;
     enum class Level {
@@ -39,6 +42,13 @@ public:
         MULTI_FILE
     };
 
+    using LogCallback = std::function<bool( Level level,
+                                            const std::string &timestamp,
+                                            const std::string &message,
+                                            const std::string &fileName,
+                                            int line,
+                                            const std::string &func )>;
+
 private:
     std::mutex m_mutex;
 
@@ -52,6 +62,8 @@ private:
 
     bool m_addSpace = true;
 
+    LogCallback m_logCallback;
+
 #ifdef CMAKE_SOURCE_DIR
     std::filesystem::path m_sourceDir = std::filesystem::u8path( CMAKE_SOURCE_DIR );
 #else
@@ -59,8 +71,8 @@ private:
 #endif
 
 public:
-    static Logger &getInstance() {
-        static Logger instance;
+    static LOG_CLASS &getInstance() {
+        static LOG_CLASS instance;
         return instance;
     }
 
@@ -84,21 +96,26 @@ public:
         m_addSpace = enable;
     }
 
-private:
-    Logger() : m_level( Level::DEBUG ),
-               m_outputToConsole( true ),
-               m_outputMode( FileMode::FILE_OFF ) {
+    void setLogCallback( LogCallback callback ) {
+        std::lock_guard<std::mutex> lock( m_mutex );
+        m_logCallback = std::move( callback );
     }
 
-    Logger( const Logger & ) = delete;
+private:
+    LOG_CLASS() : m_level( Level::DEBUG ),
+                  m_outputToConsole( true ),
+                  m_outputMode( FileMode::FILE_OFF ) {
+    }
 
-    Logger( Logger && ) = delete;
+    LOG_CLASS( const LOG_CLASS & ) = delete;
 
-    Logger &operator=( const Logger & ) = delete;
+    LOG_CLASS( LOG_CLASS && ) = delete;
 
-    Logger &operator=( Logger && ) = delete;
+    LOG_CLASS &operator=( const LOG_CLASS & ) = delete;
 
-    ~Logger() = default;
+    LOG_CLASS &operator=( LOG_CLASS && ) = delete;
+
+    ~LOG_CLASS() = default;
 
     static std::string getLevelName( Level level ) {
         switch ( level ) {
@@ -139,8 +156,19 @@ private:
         return "\033[" + std::to_string( control ) + "m" + msg;
     }
 
+public:
     void log( const Level &level, const std::string &timestamp, const std::string &message, int line,
               const std::string &fileName, const std::string &func ) {
+        LogCallback callback;
+        {
+            std::lock_guard<std::mutex> lock( m_mutex );
+            callback = m_logCallback;
+        }
+
+        if ( callback && callback( level, timestamp, message, fileName, line, func ) ) {
+            return;
+        }
+
         std::lock_guard<std::mutex> lock( m_mutex );
 
         std::string levelName = getLevelName( level );
@@ -196,7 +224,7 @@ private:
     }
 };
 
-class Logger::OStream {
+class LOG_CLASS::OStream {
 
 private:
     int m_line;
@@ -213,8 +241,8 @@ public:
         m_file = file;
         m_func = func;
         m_level = level;
-        m_timestamp = Logger::getCurrentTimeString(
-            Logger::getInstance().m_outputMode == FileMode::SINGLE_FILE ? 0 : 2 );
+        m_timestamp = LOG_CLASS::getCurrentTimeString(
+            LOG_CLASS::getInstance().m_outputMode == FileMode::SINGLE_FILE ? 0 : 2 );
     }
 
     ~OStream() {
@@ -222,12 +250,12 @@ public:
     }
 
     template <typename T>
-    Logger::OStream &operator<<( const T &msg ) {
+    LOG_CLASS::OStream &operator<<( const T &msg ) {
         return append( msg );
     }
 
     template <typename K, typename V>
-    Logger::OStream &operator<<( const std::pair<K, V> &msg ) {
+    LOG_CLASS::OStream &operator<<( const std::pair<K, V> &msg ) {
         this->operator<<( "(" );
         this->operator<<( msg.first );
         this->operator<<( ":" );
@@ -236,49 +264,49 @@ public:
     }
 
     template <typename T>
-    Logger::OStream &operator<<( const std::vector<T> &msg ) {
+    LOG_CLASS::OStream &operator<<( const std::vector<T> &msg ) {
         this->operator<<( "[" );
         _for( msg.begin(), msg.end() );
         return this->operator<<( "]" );
     }
 
     template <typename T>
-    Logger::OStream &operator<<( const std::list<T> &msg ) {
+    LOG_CLASS::OStream &operator<<( const std::list<T> &msg ) {
         this->operator<<( "[" );
         _for( msg.begin(), msg.end() );
         return this->operator<<( "]" );
     }
 
     template <typename K, typename V>
-    Logger::OStream &operator<<( const std::map<K, V> &msg ) {
+    LOG_CLASS::OStream &operator<<( const std::map<K, V> &msg ) {
         this->operator<<( "{" );
         _for( msg.begin(), msg.end() );
         return this->operator<<( "}" );
     }
 
     template <typename K, typename V>
-    Logger::OStream &operator<<( const std::multimap<K, V> &msg ) {
+    LOG_CLASS::OStream &operator<<( const std::multimap<K, V> &msg ) {
         this->operator<<( "{" );
         _for( msg.begin(), msg.end() );
         return this->operator<<( "}" );
     }
 
     template <typename T>
-    Logger::OStream &operator<<( const std::initializer_list<T> &msg ) {
+    LOG_CLASS::OStream &operator<<( const std::initializer_list<T> &msg ) {
         this->operator<<( "{" );
         _for( msg.begin(), msg.end() );
         return this->operator<<( "}" );
     }
 
     template <typename... Argv>
-    Logger::OStream &operator<<( const std::tuple<Argv...> msg ) {
+    LOG_CLASS::OStream &operator<<( const std::tuple<Argv...> msg ) {
         this->operator<<( "(" );
         _tuple<0, std::tuple_size<decltype( msg )>::value>( msg );
         return this->operator<<( ")" );
     }
 
     template <typename T>
-    Logger::OStream &operator<<( const std::stack<T> &msg ) {
+    LOG_CLASS::OStream &operator<<( const std::stack<T> &msg ) {
         this->operator<<( "stack{" );
         _kv( "top", msg.top(), "," );
         _kv( "size", msg.size() );
@@ -286,7 +314,7 @@ public:
     }
 
     template <typename T>
-    Logger::OStream &operator<<( const std::queue<T> &msg ) {
+    LOG_CLASS::OStream &operator<<( const std::queue<T> &msg ) {
         this->operator<<( "queue{" );
         _kv( "front", msg.front(), "," );
         _kv( "back", msg.back(), "," );
@@ -295,28 +323,28 @@ public:
     }
 
     template <typename T>
-    Logger::OStream &operator<<( const std::deque<T> &msg ) {
+    LOG_CLASS::OStream &operator<<( const std::deque<T> &msg ) {
         this->operator<<( "deque[" );
         _for( msg.begin(), msg.end() );
         return this->operator<<( "]" );
     }
 
     template <typename T>
-    Logger::OStream &operator<<( const std::set<T> &msg ) {
+    LOG_CLASS::OStream &operator<<( const std::set<T> &msg ) {
         this->operator<<( "set[" );
         _for( msg.begin(), msg.end() );
         return this->operator<<( "]" );
     }
 
     template <typename T>
-    Logger::OStream &operator<<( const std::multiset<T> &msg ) {
+    LOG_CLASS::OStream &operator<<( const std::multiset<T> &msg ) {
         this->operator<<( "mset[" );
         _for( msg.begin(), msg.end() );
         return this->operator<<( "]" );
     }
 
     template <typename T>
-    Logger::OStream &append( const T &msg ) {
+    LOG_CLASS::OStream &append( const T &msg ) {
         if ( m_level < getInstance().m_level )
             return *this;
         if ( getInstance().m_addSpace )
@@ -334,7 +362,7 @@ public:
         try {
             fileName = std::filesystem::relative(
                            std::filesystem::u8path( m_file ),
-                           Logger::getInstance().m_sourceDir )
+                           LOG_CLASS::getInstance().m_sourceDir )
                            .u8string();
         } catch ( ... ) {
         }

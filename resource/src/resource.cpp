@@ -2,18 +2,6 @@
 #include "string.h"
 #include "data.h"
 
-#ifndef RES_DataSize
-#define RES_DataSize 0
-typedef struct {
-    const char *name;
-    int size;
-    const unsigned char *const data;
-} RES_Resource;
-
-const RES_Resource RES_Data[RES_DataSize] = {};
-#warning "resource data not generated"
-#endif
-
 int resource_count() {
     return RES_DataSize;
 }

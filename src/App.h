@@ -6,8 +6,10 @@
 #include "CryptoStore.h"
 #include "http/HttpServer.h"
 
+#include <atomic>
 #include <filesystem>
 #include <string>
+#include <thread>
 
 class App {
 public:
@@ -20,7 +22,15 @@ public:
     App( App && ) = delete;
     App &operator=( App && ) = delete;
 
-    bool run( unsigned short port );
+    bool start( unsigned short port, const std::string &host = "127.0.0.1" );
+
+    void stop();
+
+    void wait();
+
+    bool running() const;
+
+    unsigned short port() const;
 
 private:
     using HttpServer = http::HttpServer;
@@ -52,6 +62,8 @@ private:
     SessionStore m_sessions;
     EncryptQueue m_queue;
     http::HttpServer m_server;
+    std::thread m_ioThread;
+    std::atomic<bool> m_running{ false };
 };
 
 #endif // APP_APP_H

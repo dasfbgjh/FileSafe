@@ -1,0 +1,76 @@
+plugins {
+    id "com.android.application"
+}
+
+android {
+    namespace "com.filesafe"
+    compileSdk 35
+    ndkVersion "27.0.12077973"
+
+    defaultConfig {
+        applicationId "com.filesafe"
+        minSdk 24
+        targetSdk 35
+        versionCode 1
+        versionName "1.0.3"
+
+        ndk {
+            abiFilters "arm64-v8a", "armeabi-v7a"
+        }
+
+        externalNativeBuild {
+            cmake {
+                arguments "-DANDROID_STL=c++_static"
+            }
+        }
+    }
+
+    externalNativeBuild {
+        cmake {
+            path file("cpp/CMakeLists.txt")
+            version "3.22.1"
+        }
+    }
+
+    buildTypes {
+        debug {
+            jniDebuggable true
+        }
+        release {
+            minifyEnabled false 
+            signingConfig signingConfigs.getByName("debug")
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+def filesafeRoot = new File(rootProject.projectDir.parentFile, "")
+def staticDir = new File(filesafeRoot, "static")
+def generateScript = new File(filesafeRoot, "resource/host/Generate.java")
+def resourceOutput = new File(filesafeRoot, "resource/output/data.h")
+
+def javaExecutable = new File(System.getProperty("java.home"), "bin/java")
+if (!javaExecutable.exists()) {
+    javaExecutable = new File(System.getProperty("java.home"), "bin/java.exe")
+}
+
+tasks.register("generateResources", Exec) {
+    group = "filesafe"
+    description = "将 static 目录下的前端资源重新生成到 resource/output/data.h"
+    workingDir filesafeRoot
+    commandLine javaExecutable.absolutePath, generateScript.absolutePath,
+            "--input-dir", staticDir.absolutePath,
+            "--output", resourceOutput.absolutePath
+    inputs.dir staticDir
+    inputs.file generateScript
+    outputs.file resourceOutput
+}
+
+tasks.named("preBuild").configure {
+    dependsOn "generateResources"
+}
