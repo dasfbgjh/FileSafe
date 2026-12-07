@@ -5,10 +5,29 @@ project(resource
     LANGUAGES CXX
 )
 
-set(GENERATE_NAME ${RESOURCE_NAME_PREIFX}_generate)
-set(LIBRARY_NAME ${RESOURCE_NAME_PREIFX}_resource)
+if(NOT RESOURCE_NAME_PREFIX)
+    message(FATAL_ERROR "RESOURCE_NAME_PREFIX 未设置: 请在上层 CMakeLists.txt 的 add_subdirectory(resource) 之前设置该变量")
+endif()
+if(NOT RESOURCE_PATH)
+    message(FATAL_ERROR "RESOURCE_PATH 未设置: 请在上层 CMakeLists.txt 的 add_subdirectory(resource) 之前设置资源目录")
+endif()
 
-set(RESOURCE_OUTPUT_DIR ${CMAKE_CURRENT_LIST_DIR}/output)
+set(GENERATE_NAME ${RESOURCE_NAME_PREFIX}_generate)
+set(LIBRARY_NAME ${RESOURCE_NAME_PREFIX}_resource)
+
+string(MAKE_C_IDENTIFIER "${RESOURCE_NAME_PREFIX}" RESOURCE_API_IDENT)
+set(RESOURCE_API_PREFIX "res_${RESOURCE_API_IDENT}_")
+
+set(RESOURCE_OUTPUT_DIR ${CMAKE_CURRENT_LIST_DIR}/output/${RESOURCE_NAME_PREFIX})
+set(RESOURCE_INCLUDE_DIR ${RESOURCE_OUTPUT_DIR}/include)
+
+# 由模板生成带资源库前缀的 resource.h
+file(MAKE_DIRECTORY ${RESOURCE_INCLUDE_DIR})
+configure_file(
+    ${CMAKE_CURRENT_SOURCE_DIR}/include/resource.h.in
+    ${RESOURCE_INCLUDE_DIR}/resource.h
+    @ONLY
+)
 
 file(GLOB_RECURSE RESOURCE_DATA_FILES CONFIGURE_DEPENDS LIST_DIRECTORIES true "${RESOURCE_PATH}/*")
 
@@ -31,8 +50,13 @@ endif()
 
 # resource library
 add_library(${LIBRARY_NAME} STATIC ${CMAKE_CURRENT_SOURCE_DIR}/src/resource.cpp)
-target_include_directories(${LIBRARY_NAME} PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
-target_include_directories(${LIBRARY_NAME} PRIVATE ${RESOURCE_OUTPUT_DIR})
+target_include_directories(${LIBRARY_NAME} PRIVATE
+    ${RESOURCE_INCLUDE_DIR}
+    ${RESOURCE_OUTPUT_DIR}
+)
+
+# 向调用方(上层目录)暴露生成头文件目录, 供使用该资源库的目标添加包含路径
+set(RESOURCE_INCLUDE_DIR ${RESOURCE_INCLUDE_DIR} PARENT_SCOPE)
 
 if(NOT CMAKE_CROSSCOMPILING)
     add_dependencies(${LIBRARY_NAME} ${GENERATE_NAME}_run)

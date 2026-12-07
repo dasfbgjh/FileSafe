@@ -1,0 +1,84 @@
+#ifndef RESOURCE_H
+#define RESOURCE_H
+
+/*
+ * 本文件由 CMake 通过 configure_file 从 resource.h.in 生成到
+ * ${RESOURCE_OUTPUT_DIR}/include/resource.h, 不纳入版本管理。
+ *
+ * 每个资源库都导出同名的一组接口。同一个可执行文件若同时链接多个资源库,
+ * 直接链接会出现符号冲突,链接器只会保留先出现的实现, 
+ * 导致另一个资源库的内容全部查不到。
+ * 因此生成头文件时把接口名统一加上本资源库独有的前缀, 各目标只需包含自己资源库的
+ * 生成头文件即可互不干扰, 无需在使用侧额外定义前缀。
+ */
+
+#define RESOURCE_API_PREFIX @RESOURCE_API_PREFIX@
+
+#define RESOURCE_JOIN_INNER( a, b ) a##b
+#define RESOURCE_JOIN( a, b ) RESOURCE_JOIN_INNER( a, b )
+
+#define resource_count RESOURCE_JOIN( RESOURCE_API_PREFIX, resource_count )
+#define resource_index RESOURCE_JOIN( RESOURCE_API_PREFIX, resource_index )
+#define resource_name RESOURCE_JOIN( RESOURCE_API_PREFIX, resource_name )
+#define resource_size RESOURCE_JOIN( RESOURCE_API_PREFIX, resource_size )
+#define resource_data RESOURCE_JOIN( RESOURCE_API_PREFIX, resource_data )
+#define resource_get RESOURCE_JOIN( RESOURCE_API_PREFIX, resource_get )
+#define resource_exists RESOURCE_JOIN( RESOURCE_API_PREFIX, resource_exists )
+
+/**
+ * @brief 获取资源数量
+ *
+ * @return int 资源数量
+ */
+int resource_count();
+ 
+/**
+ * @brief 获取资源索引
+ *
+ * @param name 资源名称
+ * @return int 资源索引,不存在返回-1
+ */
+int resource_index( const char *name );
+
+/**
+ * @brief 获取资源名称
+ *
+ * @param index 资源索引
+ * @return const char* 资源名称
+ */
+const char *resource_name( int index );
+
+/**
+ * @brief 获取资源大小
+ *
+ * @param index 资源索引
+ * @return int 资源大小
+ */
+int resource_size( int index );
+
+/**
+ * @brief 获取资源数据
+ *
+ * @param index 资源索引
+ * @return const unsigned char* 资源数据指针
+ */
+const unsigned char *resource_data( int index );
+
+/**
+ * @brief 获取资源数据
+ *
+ * @param name 资源名称
+ * @param data 资源数据指针
+ * @return int 资源数据大小,失败返回-1
+ */
+int resource_get( const char *name, const unsigned char **data );
+
+/**
+ * @brief 检查资源是否存在
+ *
+ * @param name 资源名称
+ * @return int 存在返回1,不存在返回0
+ */
+int resource_exists( const char *name );
+
+#endif

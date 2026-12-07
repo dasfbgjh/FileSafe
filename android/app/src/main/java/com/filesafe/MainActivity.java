@@ -32,6 +32,7 @@ import android.webkit.JavascriptInterface;
 import android.webkit.URLUtil;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -43,12 +44,20 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.UnsupportedEncodingException;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 public class MainActivity extends Activity {
 
@@ -60,7 +69,10 @@ public class MainActivity extends Activity {
     private static final int MAX_WAIT_ATTEMPTS = 40;
     private static final long WAIT_INTERVAL_MS = 50;
     private static final long EXIT_BACK_INTERVAL_MS = 2000;
-    private static final String JS_BRIDGE_NAME = "FileSafeAndroid";
+    private static final int SHIM_CONNECT_TIMEOUT_MS = 8000;
+    private static final int SHIM_READ_TIMEOUT_MS = 15000;
+    private static final long SHIM_MAX_HTML_BYTES = 8L * 1024 * 1024;
+    private static final String JS_BRIDGE_NAME = "FileSafeChannel";
     private static final String WEB_STORAGE_PREFS = "filesafe_web_storage";
     private static final String WEB_STORAGE_SHIM = "web_storage_shim.js";
     private static final int BAR_COLOR_DARK = 0xFF101A2E;
@@ -141,6 +153,11 @@ public class MainActivity extends Activity {
             }
 
             @Override
+            public WebResourceResponse shouldInterceptRequest( WebView view, WebResourceRequest request ) {
+                return storageShimResponse( request );
+            }
+
+            @Override
             public boolean shouldOverrideUrlLoading( WebView view, WebResourceRequest request ) {
                 if ( request == null ) {
                     return true;
@@ -210,6 +227,196 @@ public class MainActivity extends Activity {
 
     private SharedPreferences webStoragePrefs() {
         return getSharedPreferences( WEB_STORAGE_PREFS, Context.MODE_PRIVATE );
+    }
+
+    private WebResourceResponse storageShimResponse( WebResourceRequest request ) {
+        if ( request == null || request.getUrl() == null ) {
+            return null;
+        }
+        if ( !"GET".equals( request.getMethod() ) ) {
+            return null;
+        }
+        String url = request.getUrl().toString();
+        if ( !isAppUrl( url ) ) {
+            return null;
+        }
+        String path = request.getUrl().getPath();
+        if ( path != null && path.startsWith( "/api/" ) && !isHtmlApiTarget( path, request.getUrl().getQuery() ) ) {
+            return null;
+        }
+
+        Map<String, String> requestHeaders = request.getRequestHeaders();
+        String accept = headerValue( requestHeaders, "Accept" );
+        if ( accept == null || !accept.toLowerCase( Locale.ROOT ).contains( "text/html" ) ) {
+            return null;
+        }
+        if ( headerValue( requestHeaders, "Range" ) != null ) {
+            return null;
+        }
+
+        String shim = webStorageShim();
+        if ( shim.isEmpty() ) {
+            return null;
+        }
+
+        HttpURLConnection connection = null;
+        try {
+            connection = (HttpURLConnection) new URL( url ).openConnection();
+            connection.setConnectTimeout( SHIM_CONNECT_TIMEOUT_MS );
+            connection.setReadTimeout( SHIM_READ_TIMEOUT_MS );
+            connection.setInstanceFollowRedirects( true );
+            if ( requestHeaders != null ) {
+                for ( Map.Entry<String, String> header : requestHeaders.entrySet() ) {
+                    String name = header.getKey();
+                    if ( name == null ) {
+                        continue;
+                    }
+                    String lower = name.toLowerCase( Locale.ROOT );
+                    if ( "accept-encoding".equals( lower ) || "host".equals( lower )
+                        || "connection".equals( lower ) || "content-length".equals( lower )
+                        || "range".equals( lower ) ) {
+                        continue;
+                    }
+                    connection.setRequestProperty( name, header.getValue() );
+                }
+            }
+            connection.setRequestProperty( "Accept-Encoding", "identity" );
+
+            int status = connection.getResponseCode();
+            String contentType = connection.getContentType();
+            if ( status < 200 || status >= 300 ) {
+                return null;
+            }
+            if ( contentType == null
+                || !contentType.toLowerCase( Locale.ROOT ).contains( "text/html" ) ) {
+                return null;
+            }
+            long declaredLength = connection.getContentLengthLong();
+            if ( declaredLength > SHIM_MAX_HTML_BYTES ) {
+                Log.i( TAG, "页面过大，跳过本地存储注入: " + url );
+                return null;
+            }
+
+            String html;
+            try ( InputStream input = connection.getInputStream() ) {
+                html = readStream( input );
+            }
+            html = injectStorageShim( html, shim );
+
+            Map<String, String> responseHeaders = forwardedHeaders( connection );
+            responseHeaders.put( "Content-Type", "text/html; charset=utf-8" );
+            responseHeaders.put( "Cache-Control", "no-cache" );
+            String reason = connection.getResponseMessage();
+            return new WebResourceResponse( "text/html", "utf-8", status,
+                                            reason == null || reason.isEmpty() ? "OK" : reason,
+                                            responseHeaders,
+                                            new ByteArrayInputStream(
+                                                html.getBytes( StandardCharsets.UTF_8 ) ) );
+        } catch ( IOException e ) {
+            Log.w( TAG, "注入本地存储脚本失败: " + url, e );
+            return null;
+        } finally {
+            if ( connection != null ) {
+                connection.disconnect();
+            }
+        }
+    }
+
+    private static boolean isHtmlApiTarget( String path, String query ) {
+        if ( path == null || !path.toLowerCase( Locale.ROOT ).endsWith( ".html" ) ) {
+            return false;
+        }
+        if ( query == null || query.isEmpty() ) {
+            return true;
+        }
+        for ( String part : query.split( "&" ) ) {
+            if ( "download=1".equals( part ) ) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static Map<String, String> forwardedHeaders( HttpURLConnection connection ) {
+        Map<String, String> headers = new HashMap<>();
+        Map<String, List<String>> upstream = connection.getHeaderFields();
+        if ( upstream == null ) {
+            return headers;
+        }
+        for ( Map.Entry<String, List<String>> entry : upstream.entrySet() ) {
+            String name = entry.getKey();
+            List<String> values = entry.getValue();
+            if ( name == null || values == null || values.isEmpty() ) {
+                continue;
+            }
+            String lower = name.toLowerCase( Locale.ROOT );
+            if ( "content-length".equals( lower ) || "content-encoding".equals( lower )
+                || "transfer-encoding".equals( lower ) || "connection".equals( lower )
+                || "keep-alive".equals( lower ) || "accept-ranges".equals( lower ) ) {
+                continue;
+            }
+            headers.put( name, values.get( 0 ) );
+        }
+        return headers;
+    }
+
+    private static String headerValue( Map<String, String> headers, String name ) {
+        if ( headers == null || name == null ) {
+            return null;
+        }
+        for ( Map.Entry<String, String> entry : headers.entrySet() ) {
+            if ( entry.getKey() != null && name.equalsIgnoreCase( entry.getKey() ) ) {
+                return entry.getValue();
+            }
+        }
+        return null;
+    }
+
+    private static String readStream( InputStream input ) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] buffer = new byte[8192];
+        int count;
+        while ( ( count = input.read( buffer ) ) != -1 ) {
+            out.write( buffer, 0, count );
+        }
+        return new String( out.toByteArray(), StandardCharsets.UTF_8 );
+    }
+
+    private static String injectStorageShim( String html, String shim ) {
+        String tag = "<script>" + shim + "</script>";
+        if ( html.contains( tag ) ) {
+            return html;
+        }
+        String lower = html.toLowerCase( Locale.ROOT );
+
+        int head = lower.indexOf( "<head" );
+        if ( head >= 0 && head + 5 < lower.length() ) {
+            char next = lower.charAt( head + 5 );
+            if ( next == '>' || Character.isWhitespace( next ) ) {
+                int end = lower.indexOf( '>', head );
+                if ( end >= 0 ) {
+                    return html.substring( 0, end + 1 ) + tag + html.substring( end + 1 );
+                }
+            }
+        }
+
+        int root = lower.indexOf( "<html" );
+        if ( root >= 0 ) {
+            int end = lower.indexOf( '>', root );
+            if ( end >= 0 ) {
+                return html.substring( 0, end + 1 ) + tag + html.substring( end + 1 );
+            }
+        }
+
+        int doctype = lower.indexOf( "<!doctype" );
+        if ( doctype >= 0 ) {
+            int end = lower.indexOf( '>', doctype );
+            if ( end >= 0 ) {
+                return html.substring( 0, end + 1 ) + tag + html.substring( end + 1 );
+            }
+        }
+
+        return tag + html;
     }
 
     private void applyImmersiveChrome() {

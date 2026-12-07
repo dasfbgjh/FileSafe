@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>HTTP 代理接口测试</title>
+    <style>
+        :root {
+            color-scheme: light dark;
+            --bg: #f4f5f7;
+            --panel: #ffffff;
+            --border: #e1e4e9;
+            --text: #1f2328;
+            --muted: #6b7280;
+            --accent: #2f6fed;
+            --accent-hover: #2559cc;
+            --ok: #1a7f37;
+            --warn: #a26a00;
+            --err: #c0392b;
+            --code: #f6f8fa;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg: #0f1115;
+                --panel: #171a21;
+                --border: #272c35;
+                --text: #e6e8ec;
+                --muted: #98a1b0;
+                --accent: #4b8bff;
+                --accent-hover: #3c7be8;
+                --ok: #4ac26b;
+                --warn: #e0a938;
+                --err: #ff6b5e;
+                --code: #11141a;
+            }
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 24px 20px 40px;
+            font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+            font-size: 14px;
+            line-height: 1.6;
+            color: var(--text);
+            background: var(--bg);
+        }
+
+        .wrap {
+            max-width: 1180px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            margin: 0 0 4px;
+            font-size: 20px;
+            font-weight: 600;
+        }
+
+        .subtitle {
+            margin: 0 0 20px;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .notice {
+            padding: 10px 12px;
+            margin: 0 0 16px;
+            font-size: 13px;
+            color: var(--warn);
+            background: rgba(224, 169, 56, .12);
+            border: 1px solid rgba(224, 169, 56, .45);
+            border-radius: 8px;
+        }
+
+        .notice[hidden] {
+            display: none;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
+            gap: 16px;
+            align-items: start;
+        }
+
+        @media (max-width: 900px) {
+            .grid {
+                grid-template-columns: minmax(0, 1fr);
+            }
+        }
+
+        .panel {
+            padding: 16px;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+        }
+
+        .field {
+            margin-bottom: 12px;
+        }
+
+        .field:last-child {
+            margin-bottom: 0;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--muted);
+        }
+
+        input,
+        select,
+        textarea {
+            width: 100%;
+            padding: 8px 10px;
+            font-family: inherit;
+            font-size: 13px;
+            color: var(--text);
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 7px;
+            outline: none;
+            transition: border-color .15s;
+        }
+
+        input:focus,
+        select:focus,
+        textarea:focus {
+            border-color: var(--accent);
+        }
+
+        textarea {
+            min-height: 76px;
+            font-family: Consolas, "Courier New", monospace;
+            resize: vertical;
+        }
+
+        textarea:disabled {
+            opacity: .45;
+        }
+
+        .row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 16px;
+        }
+
+        button {
+            padding: 8px 16px;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text);
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 7px;
+            cursor: pointer;
+            transition: background .15s, border-color .15s, opacity .15s;
+        }
+
+        button:hover {
+            border-color: var(--accent);
+        }
+
+        button:disabled {
+            opacity: .5;
+            cursor: default;
+        }
+
+        button.primary {
+            color: #ffffff;
+            background: var(--accent);
+            border-color: var(--accent);
+        }
+
+        button.primary:hover {
+            background: var(--accent-hover);
+            border-color: var(--accent-hover);
+        }
+
+        .presets {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 8px;
+        }
+
+        .presets button {
+            padding: 4px 10px;
+            font-size: 12px;
+            font-weight: 400;
+            color: var(--muted);
+        }
+
+        .status {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            gap: 10px;
+            padding-bottom: 12px;
+            margin-bottom: 12px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .code {
+            font-size: 18px;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .code.ok {
+            color: var(--ok);
+        }
+
+        .code.warn {
+            color: var(--warn);
+        }
+
+        .code.err {
+            color: var(--err);
+        }
+
+        .meta {
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        .section-title {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin: 14px 0 6px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .section-title:first-of-type {
+            margin-top: 0;
+        }
+
+        .section-title .hint {
+            font-weight: 400;
+            color: var(--muted);
+        }
+
+        pre {
+            margin: 0;
+            padding: 10px 12px;
+            overflow: auto;
+            font-family: Consolas, "Courier New", monospace;
+            font-size: 12.5px;
+            line-height: 1.55;
+            white-space: pre-wrap;
+            word-break: break-all;
+            background: var(--code);
+            border: 1px solid var(--border);
+            border-radius: 7px;
+        }
+
+        .headers-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-family: Consolas, "Courier New", monospace;
+            font-size: 12.5px;
+        }
+
+        .headers-table td {
+            padding: 4px 8px;
+            vertical-align: top;
+            border-bottom: 1px solid var(--border);
+            word-break: break-all;
+        }
+
+        .headers-table td:first-child {
+            width: 34%;
+            color: var(--muted);
+            white-space: nowrap;
+        }
+
+        .headers-table tr:last-child td {
+            border-bottom: 0;
+        }
+
+        .empty {
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .url-box {
+            display: block;
+            padding: 8px 10px;
+            overflow-x: auto;
+            font-family: Consolas, "Courier New", monospace;
+            font-size: 12.5px;
+            white-space: nowrap;
+            color: var(--muted);
+            background: var(--code);
+            border: 1px solid var(--border);
+            border-radius: 7px;
+        }
+
+        .checkbox {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            font-weight: 400;
+            color: var(--muted);
+            cursor: pointer;
+        }
+
+        .checkbox input {
+            width: auto;
+            margin: 0;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="wrap">
+        <h1>HTTP 代理接口测试</h1>
+        <p class="subtitle">
+            通过 <code>GET /api/proxy</code> 由服务端代为请求目标地址，透传状态码与响应体。本页放入加密库、经 <code>/api/file/{token}/</code> 打开时会自动带出同源服务地址与 token。
+        </p>
+
+        <div class="notice" id="notice" hidden>
+            当前以 <code>file://</code> 打开，浏览器会按同源策略拦截跨域请求。请把本页放入加密库后，通过
+            <code>/api/file/{token}/test.html</code> 打开再测试。
+        </div>
+
+        <div class="grid">
+            <div class="panel">
+                <div class="field">
+                    <label for="base">服务地址</label>
+                    <input id="base" placeholder="http://127.0.0.1:8080" autocomplete="off">
+                </div>
+
+                <div class="field">
+                    <label for="token">会话令牌 token</label>
+                    <input id="token" placeholder="/api/open 返回的 token" autocomplete="off">
+                </div>
+
+                <div class="field">
+                    <label for="url">目标地址 url</label>
+                    <input id="url" placeholder="https://example.com/" autocomplete="off">
+                    <div class="presets">
+                        <button type="button" data-url="https://example.com/">example.com</button>
+                        <button type="button" data-url="https://httpbin.org/get">httpbin /get</button>
+                        <button type="button" data-url="https://httpbin.org/post">httpbin /post</button>
+                        <button type="button" data-url="http://127.0.0.1/">内网(应 403)</button>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="field">
+                        <label for="method">上游请求方法</label>
+                        <select id="method">
+                            <option value="GET">GET</option>
+                            <option value="POST">POST</option>
+                            <option value="PUT">PUT</option>
+                            <option value="PATCH">PATCH</option>
+                            <option value="DELETE">DELETE</option>
+                            <option value="HEAD">HEAD</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="timeout">超时 timeout (ms)</label>
+                        <input id="timeout" type="number" min="1000" max="30000" step="1000" value="10000">
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label for="headers">附加请求头（JSON 对象）</label>
+                    <textarea id="headers" spellcheck="false" placeholder='{"Accept": "application/json"}'></textarea>
+                </div>
+
+                <div class="field">
+                    <label for="body">请求体（仅 GET / HEAD 之外生效）</label>
+                    <textarea id="body" spellcheck="false" placeholder='{"name": "test"}'></textarea>
+                </div>
+
+                <div class="actions">
+                    <button class="primary" id="send">发送请求</button>
+                    <button id="open">新窗口打开</button>
+                    <button id="copy">复制 curl</button>
+                    <button id="clear">清空结果</button>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="status">
+                    <span class="code empty" id="code">尚未发送请求</span>
+                    <span class="meta" id="meta"></span>
+                </div>
+
+                <div class="section-title">
+                    <span>请求地址</span>
+                </div>
+                <span class="url-box" id="reqUrl">—</span>
+
+                <div class="section-title">
+                    <span>响应头</span>
+                </div>
+                <div id="respHeaders">
+                    <p class="empty">—</p>
+                </div>
+
+                <div class="section-title">
+                    <span>响应体</span>
+                    <label class="checkbox"><input type="checkbox" id="pretty" checked>格式化 JSON</label>
+                </div>
+                <pre id="respBody">—</pre>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            var baseEl = document.getElementById('base');
+            var tokenEl = document.getElementById('token');
+            var urlEl = document.getElementById('url');
+            var methodEl = document.getElementById('method');
+            var timeoutEl = document.getElementById('timeout');
+            var headersEl = document.getElementById('headers');
+            var bodyEl = document.getElementById('body');
+            var codeEl = document.getElementById('code');
+            var metaEl = document.getElementById('meta');
+            var reqUrlEl = document.getElementById('reqUrl');
+            var headersBox = document.getElementById('respHeaders');
+            var bodyBox = document.getElementById('respBody');
+            var prettyEl = document.getElementById('pretty');
+            var sendBtn = document.getElementById('send');
+
+            var storeKey = 'filesafe-proxy-test';
+            var lastBody = '';
+            var lastContentType = '';
+
+            function defaultBase() {
+                if (location.protocol === 'http:' || location.protocol === 'https:') {
+                    return location.origin;
+                }
+                return 'http://127.0.0.1:8080';
+            }
+
+            function tokenFromPath() {
+                var match = location.pathname.match(/^\/api\/file\/([^/]+)\//);
+                if (!match) {
+                    return '';
+                }
+                try {
+                    return decodeURIComponent(match[1]);
+                } catch (e) {
+                    return match[1];
+                }
+            }
+
+            function bodyAllowed(method) {
+                return method !== 'GET' && method !== 'HEAD';
+            }
+
+            function saveState() {
+                try {
+                    localStorage.setItem(storeKey, JSON.stringify({
+                        base: baseEl.value,
+                        token: tokenEl.value,
+                        url: urlEl.value,
+                        method: methodEl.value,
+                        timeout: timeoutEl.value,
+                        headers: headersEl.value,
+                        body: bodyEl.value
+                    }));
+                } catch (e) {
+                }
+            }
+
+            function loadState() {
+                baseEl.value = defaultBase();
+                headersEl.value = '{}';
+
+                var pathToken = tokenFromPath();
+                if (pathToken) {
+                    tokenEl.value = pathToken;
+                }
+
+                try {
+                    var raw = localStorage.getItem(storeKey);
+                    if (!raw) {
+                        return;
+                    }
+                    var state = JSON.parse(raw);
+                    if (state.base) baseEl.value = state.base;
+                    if (state.token && !pathToken) tokenEl.value = state.token;
+                    if (state.url) urlEl.value = state.url;
+                    if (state.method) methodEl.value = state.method;
+                    if (state.timeout) timeoutEl.value = state.timeout;
+                    if (state.headers) headersEl.value = state.headers;
+                    if (state.body) bodyEl.value = state.body;
+                } catch (e) {
+                }
+            }
+
+            function trimBase(value) {
+                return value.trim().replace(/\/+$/, '');
+            }
+
+            function buildApiUrl() {
+                var base = trimBase(baseEl.value);
+                var params = new URLSearchParams();
+                params.set('token', tokenEl.value.trim());
+                params.set('url', urlEl.value.trim());
+                params.set('method', methodEl.value);
+                if (timeoutEl.value.trim()) {
+                    params.set('timeout', timeoutEl.value.trim());
+                }
+                return base + '/api/proxy?' + params.toString();
+            }
+
+            function parseHeaders() {
+                var raw = headersEl.value.trim();
+                if (!raw) {
+                    return {};
+                }
+                var parsed = JSON.parse(raw);
+                if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+                    throw new Error('请求头必须是 JSON 对象');
+                }
+                var result = {};
+                Object.keys(parsed).forEach(function (key) {
+                    result[key] = String(parsed[key]);
+                });
+                return result;
+            }
+
+            function setStatus(className, text) {
+                codeEl.className = 'code ' + className;
+                codeEl.textContent = text;
+            }
+
+            function setMeta(text) {
+                metaEl.textContent = text;
+            }
+
+            function renderHeaders(headers) {
+                var names = [];
+                headers.forEach(function (value, name) {
+                    names.push([name, value]);
+                });
+                if (!names.length) {
+                    headersBox.innerHTML = '<p class="empty">（无）</p>';
+                    return;
+                }
+                names.sort(function (a, b) {
+                    return a[0].localeCompare(b[0]);
+                });
+                var rows = names.map(function (item) {
+                    return '<tr><td>' + escapeHtml(item[0]) + '</td><td>' + escapeHtml(item[1]) + '</td></tr>';
+                }).join('');
+                headersBox.innerHTML = '<table class="headers-table">' + rows + '</table>';
+            }
+
+            function escapeHtml(value) {
+                return String(value)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;');
+            }
+
+            function renderBody() {
+                if (!lastBody) {
+                    bodyBox.textContent = '（空）';
+                    return;
+                }
+                if (prettyEl.checked && lastContentType.indexOf('json') !== -1) {
+                    try {
+                        bodyBox.textContent = JSON.stringify(JSON.parse(lastBody), null, 2);
+                        return;
+                    } catch (e) {
+                    }
+                }
+                bodyBox.textContent = lastBody;
+            }
+
+            function resetResult() {
+                lastBody = '';
+                lastContentType = '';
+                setStatus('empty', '尚未发送请求');
+                setMeta('');
+                reqUrlEl.textContent = '—';
+                headersBox.innerHTML = '<p class="empty">—</p>';
+                bodyBox.textContent = '—';
+            }
+
+            function send() {
+                var apiUrl;
+                try {
+                    apiUrl = buildApiUrl();
+                } catch (e) {
+                    setStatus('err', '参数错误');
+                    bodyBox.textContent = e.message;
+                    return;
+                }
+
+                if (!tokenEl.value.trim()) {
+                    setStatus('err', '缺少 token');
+                    setMeta('');
+                    bodyBox.textContent = '请先填写会话令牌 token';
+                    return;
+                }
+                if (!urlEl.value.trim()) {
+                    setStatus('err', '缺少 url');
+                    setMeta('');
+                    bodyBox.textContent = '请填写目标地址';
+                    return;
+                }
+
+                var requestHeaders;
+                try {
+                    requestHeaders = parseHeaders();
+                } catch (e) {
+                    setStatus('err', '请求头格式错误');
+                    setMeta('');
+                    bodyBox.textContent = e.message;
+                    return;
+                }
+
+                var method = methodEl.value;
+                var init = {
+                    method: method,
+                    headers: requestHeaders
+                };
+                if (bodyAllowed(method) && bodyEl.value.trim()) {
+                    init.body = bodyEl.value;
+                    if (!hasHeader(requestHeaders, 'Content-Type')) {
+                        requestHeaders['Content-Type'] = 'text/plain';
+                    }
+                }
+
+                reqUrlEl.textContent = apiUrl;
+                setStatus('warn', '请求中…');
+                setMeta('');
+                headersBox.innerHTML = '<p class="empty">—</p>';
+                bodyBox.textContent = '…';
+                sendBtn.disabled = true;
+
+                var started = performance.now();
+                saveState();
+
+                fetch(apiUrl, init)
+                    .then(function (response) {
+                        var elapsed = performance.now() - started;
+                        var contentType = response.headers.get('Content-Type') || '';
+                        lastContentType = contentType;
+
+                        return response.text().then(function (text) {
+                            lastBody = text;
+                            var kind = response.status < 300 ? 'ok' : (response.status < 500 ? 'warn' : 'err');
+                            setStatus(kind, 'HTTP ' + response.status);
+                            setMeta([
+                                response.statusText || '',
+                                Math.round(elapsed) + ' ms',
+                                text.length + ' 字节',
+                                contentType
+                            ].filter(Boolean).join(' · '));
+                            renderHeaders(response.headers);
+                            renderBody();
+                        });
+                    })
+                    .catch(function (error) {
+                        var elapsed = performance.now() - started;
+                        setStatus('err', '请求失败');
+                        setMeta(Math.round(elapsed) + ' ms');
+                        headersBox.innerHTML = '<p class="empty">（无）</p>';
+                        bodyBox.textContent = error && error.message ? error.message : String(error);
+                    })
+                    .then(function () {
+                        sendBtn.disabled = false;
+                    });
+            }
+
+            function hasHeader(headers, name) {
+                var lower = name.toLowerCase();
+                return Object.keys(headers).some(function (key) {
+                    return key.toLowerCase() === lower;
+                });
+            }
+
+            function buildCurl() {
+                var method = methodEl.value;
+                var lines = ['curl -i -X ' + method + ' "' + buildApiUrl() + '"'];
+                try {
+                    var requestHeaders = parseHeaders();
+                    Object.keys(requestHeaders).forEach(function (key) {
+                        lines.push('  -H "' + key + ': ' + requestHeaders[key] + '"');
+                    });
+                    if (bodyAllowed(method) && bodyEl.value.trim()) {
+                        lines.push("  --data-raw '" + bodyEl.value.replace(/'/g, "'\\''") + "'");
+                    }
+                } catch (e) {
+                    lines.push('  # 请求头解析失败: ' + e.message);
+                }
+                return lines.join(' \\\n');
+            }
+
+            sendBtn.addEventListener('click', send);
+
+            document.getElementById('open').addEventListener('click', function () {
+                window.open(buildApiUrl(), '_blank');
+            });
+
+            document.getElementById('copy').addEventListener('click', function () {
+                var text = buildCurl();
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(text).then(function () {
+                        setMeta('curl 已复制到剪贴板');
+                    }, function () {
+                        bodyBox.textContent = text;
+                    });
+                    return;
+                }
+                bodyBox.textContent = text;
+            });
+
+            document.getElementById('clear').addEventListener('click', resetResult);
+
+            methodEl.addEventListener('change', function () {
+                var allowed = bodyAllowed(methodEl.value);
+                bodyEl.disabled = !allowed;
+                if (!allowed) {
+                    bodyEl.value = '';
+                }
+                saveState();
+            });
+
+            prettyEl.addEventListener('change', renderBody);
+
+            Array.prototype.forEach.call(document.querySelectorAll('.presets button'), function (button) {
+                button.addEventListener('click', function () {
+                    urlEl.value = button.getAttribute('data-url');
+                    saveState();
+                });
+            });
+
+            [baseEl, tokenEl, urlEl, timeoutEl, headersEl, bodyEl].forEach(function (el) {
+                el.addEventListener('change', saveState);
+            });
+
+            loadState();
+            bodyEl.disabled = !bodyAllowed(methodEl.value);
+
+            if (location.protocol !== 'http:' && location.protocol !== 'https:') {
+                document.getElementById('notice').hidden = false;
+            }
+        })();
+    </script>
+</body>
+
+</html>

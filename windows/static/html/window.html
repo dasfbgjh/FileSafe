@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FileSafe</title>
+    <style>
+        :root {
+            color-scheme: dark;
+
+            --bg: #0f172a;
+            --panel: #172033;
+            --border: #263248;
+            --text: #e6ecf5;
+            --muted: #8b9bb4;
+            --accent: #3b82f6;
+            --topbar-bg: #101a2e;
+            --row-hover: #1a2336;
+            --bg-glow: #1e3a8a55;
+            --danger: #ef4444;
+            --window-border: 1px;
+        }
+
+        :root[data-theme="light"] {
+            color-scheme: light;
+
+            --bg: #f4f7fc;
+            --panel: #ffffff;
+            --border: #d9e2ef;
+            --text: #1b2637;
+            --muted: #5f6f88;
+            --accent: #2563eb;
+            --topbar-bg: #ffffff;
+            --row-hover: #eef3fa;
+            --bg-glow: #93c5fd55;
+            --danger: #dc2626;
+        }
+
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            background-color: transparent;
+            overflow: hidden;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        .window {
+            width: calc(100% - var(--window-border));
+            height: calc(100% - var(--window-border));
+            background: radial-gradient(1200px 600px at 20% -10%, var(--bg-glow), transparent), var(--bg);
+            border-radius: 10px;
+            border: var(--window-border) solid var(--border);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+            color: var(--text);
+            user-select: none;
+            position: relative;
+        }
+
+        .titlebar {
+            height: 42px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 10px 0 14px;
+            background: var(--topbar-bg);
+            border-bottom: 1px solid var(--border);
+            border-radius: 10px 10px 0 0;
+            flex-shrink: 0;
+        }
+
+        .titlebar-brand {
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+        }
+
+        .titlebar-brand .logo {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .titlebar-brand .sub {
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        .titlebar-buttons {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .titlebar-btn {
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: none;
+            background: transparent;
+            color: var(--muted);
+            cursor: pointer;
+            border-radius: 8px;
+            transition: background .15s, color .15s;
+        }
+
+        .titlebar-btn:hover {
+            background: var(--row-hover);
+            color: var(--text);
+        }
+
+        .titlebar-btn.close:hover {
+            background: var(--danger);
+            color: #fff;
+        }
+
+        .titlebar-btn svg {
+            width: 11px;
+            height: 11px;
+            fill: currentColor;
+        }
+
+        .titlebar-btn.pill {
+            width: auto;
+            height: 26px;
+            padding: 0 11px 0 9px;
+            gap: 6px;
+            font-size: 12px;
+            line-height: 1;
+            white-space: nowrap;
+            border: 1px solid var(--border);
+            background: var(--panel);
+            color: var(--text);
+            border-radius: 6px;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, .12);
+        }
+
+        .titlebar-btn.pill:hover {
+            background: var(--row-hover);
+            border-color: var(--accent);
+            color: var(--text);
+        }
+
+        .titlebar-btn.pill:active {
+            transform: translateY(1px);
+            box-shadow: none;
+        }
+
+        .titlebar-btn.pill:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 1px;
+        }
+
+        .titlebar-btn.pill svg {
+            width: 13px;
+            height: 13px;
+            flex-shrink: 0;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 1.4;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .content {
+            flex: 1;
+            min-height: 0;
+            display: flex;
+        }
+
+        .app-frame {
+            width: 100%;
+            height: 100%;
+            display: block;
+            border: none;
+            background: transparent;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .modal-mask {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, .45);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 20;
+        }
+
+        .modal {
+            width: 460px;
+            max-width: calc(100% - 40px);
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 18px 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, .45);
+        }
+
+        .modal-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .modal-desc {
+            margin-top: 6px;
+            font-size: 12px;
+            line-height: 1.6;
+            color: var(--muted);
+        }
+
+        .modal .field {
+            margin-top: 14px;
+        }
+
+        .modal .field label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        .modal .field-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        .modal input {
+            flex: 1;
+            min-width: 0;
+            padding: 9px 11px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text);
+            font-size: 13px;
+            font-family: inherit;
+            outline: none;
+        }
+
+        .modal input:focus {
+            border-color: var(--accent);
+        }
+
+        .modal button {
+            padding: 9px 16px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: transparent;
+            color: var(--text);
+            font-size: 13px;
+            font-family: inherit;
+            cursor: pointer;
+            transition: background .15s, border-color .15s, color .15s;
+        }
+
+        .modal button:hover {
+            background: var(--row-hover);
+            border-color: var(--accent);
+        }
+
+        .modal button.primary {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff;
+        }
+
+        .modal button.primary:hover {
+            filter: brightness(1.1);
+        }
+
+        .modal button:disabled {
+            opacity: .6;
+            cursor: default;
+        }
+
+        .modal-msg {
+            margin-top: 12px;
+            font-size: 12px;
+            color: var(--danger);
+        }
+
+        .modal-actions {
+            margin-top: 18px;
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="window">
+        <header class="titlebar">
+            <div class="titlebar-brand">
+                <span class="logo">FileSafe</span>
+                <span class="sub">文件加密管理</span>
+            </div>
+            <div class="titlebar-buttons">
+                <button class="titlebar-btn pill" id="dataDirBtn" title="修改数据目录">
+                    <svg viewBox="0 0 16 16" aria-hidden="true">
+                        <path d="M1.75 4.25a1 1 0 0 1 1-1h3.1l1.3 1.5h6.1a1 1 0 0 1 1 1v6.5a1 1 0 0 1-1 1h-10.5a1 1 0 0 1-1-1z" />
+                    </svg>
+                    数据目录
+                </button>
+                <button class="titlebar-btn minimize" title="最小化">
+                    <svg viewBox="0 0 11 11">
+                        <rect y="4.5" width="11" height="1.2" rx="0.6" />
+                    </svg>
+                </button>
+                <button class="titlebar-btn maximize" title="最大化">
+                    <svg viewBox="0 0 11 11">
+                        <rect x="1" y="1" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1.2"
+                            rx="1" />
+                    </svg>
+                </button>
+                <button class="titlebar-btn close" title="关闭">
+                    <svg viewBox="0 0 11 11">
+                        <path d="M1.5 1.5L9.5 9.5M9.5 1.5L1.5 9.5" stroke="currentColor" stroke-width="1.2"
+                            fill="none" />
+                    </svg>
+                </button>
+            </div>
+        </header>
+        <div class="content"></div>
+    </div>
+
+    <div class="modal-mask hidden" id="dataDirMask">
+        <div class="modal">
+            <div class="modal-title">数据目录</div>
+            <div class="modal-desc">修改后将重启本地服务，页面会重新加载。</div>
+            <div class="field">
+                <label for="dataDirInput">目录路径</label>
+                <div class="field-row">
+                    <input id="dataDirInput" type="text" spellcheck="false" autocomplete="off"
+                        placeholder="数据目录绝对路径">
+                    <button type="button" id="dataDirPick">选择</button>
+                </div>
+            </div>
+            <div class="modal-msg hidden" id="dataDirMsg"></div>
+            <div class="modal-actions">
+                <button type="button" id="dataDirCancel">取消</button>
+                <button type="button" class="primary" id="dataDirSubmit">确定</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="window.js"></script>
+</body>
+
+</html>

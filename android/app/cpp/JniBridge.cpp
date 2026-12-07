@@ -19,34 +19,34 @@ constexpr std::size_t kMaxLogChunk = 4000;
 std::mutex g_mutex;
 std::unique_ptr<filesafe::Service> g_service;
 
-int priorityOf( Logger::Level level ) {
+int priorityOf( LOG_CLASS::Level level ) {
     switch ( level ) {
-    case Logger::Level::DEBUG:
+    case LOG_CLASS::Level::DEBUG:
         return ANDROID_LOG_DEBUG;
-    case Logger::Level::LOG:
+    case LOG_CLASS::Level::LOG:
         return ANDROID_LOG_VERBOSE;
-    case Logger::Level::INFO:
+    case LOG_CLASS::Level::INFO:
         return ANDROID_LOG_INFO;
-    case Logger::Level::WARN:
+    case LOG_CLASS::Level::WARN:
         return ANDROID_LOG_WARN;
-    case Logger::Level::ERR:
+    case LOG_CLASS::Level::ERR:
         return ANDROID_LOG_ERROR;
     default:
         return ANDROID_LOG_DEFAULT;
     }
 }
 
-const char *levelTag( Logger::Level level ) {
+const char *levelTag( LOG_CLASS::Level level ) {
     switch ( level ) {
-    case Logger::Level::DEBUG:
+    case LOG_CLASS::Level::DEBUG:
         return " [D]:";
-    case Logger::Level::LOG:
+    case LOG_CLASS::Level::LOG:
         return " [L]:";
-    case Logger::Level::INFO:
+    case LOG_CLASS::Level::INFO:
         return " [I]:";
-    case Logger::Level::WARN:
+    case LOG_CLASS::Level::WARN:
         return " [W]:";
-    case Logger::Level::ERR:
+    case LOG_CLASS::Level::ERR:
         return " [E]:";
     default:
         return " [U]:";
@@ -64,7 +64,7 @@ void writeToLogcat( int priority, const std::string &line ) {
     }
 }
 
-bool logcatCallback( Logger::Level level, const std::string &timestamp, const std::string &message,
+bool logcatCallback( LOG_CLASS::Level level, const std::string &timestamp, const std::string &message,
                      const std::string &fileName, int lineNumber, const std::string &func ) {
     const int priority = priorityOf( level );
     const std::string prefix = timestamp + levelTag( level );
@@ -92,7 +92,8 @@ bool logcatCallback( Logger::Level level, const std::string &timestamp, const st
 void installLogcatCallback() {
     static std::once_flag once;
     std::call_once( once, [] {
-        Logger::getInstance().setLogCallback( &logcatCallback );
+        logger::logForward();
+        LOG_CLASS::getInstance().setLogCallback( &logcatCallback );
     } );
 }
 
@@ -111,20 +112,20 @@ std::string fromJString( JNIEnv *env, jstring value ) {
     return result;
 }
 
-Logger::Level levelFromInt( jint level ) {
+LOG_CLASS::Level levelFromInt( jint level ) {
     switch ( level ) {
     case 0:
-        return Logger::Level::DEBUG;
+        return LOG_CLASS::Level::DEBUG;
     case 1:
-        return Logger::Level::LOG;
+        return LOG_CLASS::Level::LOG;
     case 2:
-        return Logger::Level::INFO;
+        return LOG_CLASS::Level::INFO;
     case 3:
-        return Logger::Level::WARN;
+        return LOG_CLASS::Level::WARN;
     case 4:
-        return Logger::Level::ERR;
+        return LOG_CLASS::Level::ERR;
     default:
-        return Logger::Level::INFO;
+        return LOG_CLASS::Level::INFO;
     }
 }
 
@@ -194,7 +195,11 @@ Java_com_filesafe_NativeBridge_getPort( JNIEnv *, jclass ) {
 extern "C" JNIEXPORT void JNICALL
 Java_com_filesafe_NativeBridge_setLogLevel( JNIEnv *, jclass, jint level ) {
     installLogcatCallback();
-    Logger::getInstance().setLevel( levelFromInt( level ) );
+    auto fun = LogLevelSwitch( LOG_CLASS::Level, logger::Level );
+
+    LOG_CLASS::Level l = levelFromInt( level );
+    logger::setLogLevel( fun( l ) );
+    LOG_CLASS::getInstance().setLevel( l );
 }
 
 #endif // __ANDROID__

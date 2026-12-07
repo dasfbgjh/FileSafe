@@ -119,6 +119,16 @@ bool generateResourceHeader( const std::string &inputDir, const std::string &out
         return a.relativePath < b.relativePath;
     } );
 
+    fs::path outPath( outputPath );
+    if ( outPath.has_parent_path() ) {
+        std::error_code ec;
+        fs::create_directories( outPath.parent_path(), ec );
+        if ( ec ) {
+            std::cerr << "Error: Cannot create output directory: " << outPath.parent_path() << ": " << ec.message() << std::endl;
+            return false;
+        }
+    }
+
     std::ofstream out( outputPath );
     if ( !out ) {
         std::cerr << "Error: Cannot create output file: " << outputPath << std::endl;

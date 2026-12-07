@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
+    <meta name="color-scheme" content="dark light">
+    <meta name="theme-color" content="#0f172a" id="themeColor">
+    <title>文件保险箱</title>
+    <script>
+        (function () {
+            var theme = "dark";
+            try {
+                var saved = localStorage.getItem("filesafe-theme");
+                if (saved === "light" || saved === "dark") {
+                    theme = saved;
+                } else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches) {
+                    theme = "light";
+                }
+            } catch (e) { }
+            document.documentElement.setAttribute("data-theme", theme);
+        })();
+    </script>
+    <link rel="stylesheet" href="css/index.css">
+</head>
+
+<body>
+    <div class="app">
+        <header class="appbar">
+            <button id="closeSessionBtn" class="icon-btn hidden" title="关闭加密库">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"
+                    stroke-linecap="round">
+                    <path d="M4 4l8 8M12 4l-8 8" />
+                </svg>
+            </button>
+            <div class="appbar-title">
+                <span class="logo" id="appbarTitle">加密库</span>
+                <span class="sub" id="appbarSub">AES-256-CTR</span>
+            </div>
+            <div class="appbar-actions">
+                <button id="refreshBtn" class="icon-btn hidden" title="刷新">
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M13 8a5 5 0 1 1-1.46-3.54" />
+                        <path d="M13 2.6v3h-3" />
+                    </svg>
+                </button>
+                <button id="themeBtn" class="icon-btn" title="切换主题">
+                    <svg class="icon-sun" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="8" cy="8" r="3.2" />
+                        <path d="M8 1.2v1.6M8 13.2v1.6M1.2 8h1.6M13.2 8h1.6M3.2 3.2l1.1 1.1M11.7 11.7l1.1 1.1M12.8 3.2l-1.1 1.1M4.3 11.7l-1.1 1.1" />
+                    </svg>
+                    <svg class="icon-moon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M13.3 9.4A5.6 5.6 0 0 1 6.6 2.7a5.9 5.9 0 1 0 6.7 6.7Z" />
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <main class="views">
+            <section id="view-stores" class="view active">
+                <div class="view-body">
+                    <div id="storeList" class="store-list"></div>
+                </div>
+                <div class="view-foot">
+                    <button id="encryptBtn" class="primary block">
+                        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"
+                            stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3.4" y="7.1" width="9.2" height="6.6" rx="1.4" />
+                            <path d="M5.6 7.1V5.4a2.4 2.4 0 0 1 4.8 0v1.7" />
+                        </svg>
+                        加密新目录
+                    </button>
+                </div>
+            </section>
+
+            <section id="view-files" class="view">
+                <div id="filesTools" class="files-tools hidden">
+                    <div class="search-box">
+                        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"
+                            stroke-linecap="round">
+                            <circle cx="7.2" cy="7.2" r="4.4" />
+                            <path d="M10.6 10.6 14 14" />
+                        </svg>
+                        <input id="fileSearch" type="search" placeholder="搜索文件或目录" autocomplete="off"
+                            spellcheck="false" enterkeyhint="search">
+                    </div>
+                    <button id="addBtn" class="icon-btn add" title="添加文件或目录">
+                        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"
+                            stroke-linecap="round">
+                            <path d="M8 3.2v9.6M3.2 8h9.6" />
+                        </svg>
+                    </button>
+                    <button id="galleryBtn" class="icon-btn" title="图片库">
+                        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"
+                            stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="2.1" y="3.1" width="11.8" height="9.8" rx="1.2" />
+                            <circle cx="5.8" cy="6.4" r="1.1" />
+                            <path d="M2.4 11.8 6 8.9l2.2 1.9 2-1.6 3.4 2.6" />
+                        </svg>
+                    </button>
+                </div>
+
+                <div id="crumb" class="crumb hidden"></div>
+
+                <div id="fileList" class="view-body file-list"></div>
+
+                <div id="noSession" class="empty-state">
+                    <div class="empty-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"
+                            stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="4" y="10" width="16" height="10" rx="2.4" />
+                            <path d="M7.6 10V7.4a4.4 4.4 0 0 1 8.8 0V10" />
+                        </svg>
+                    </div>
+                    <div class="empty-title">尚未打开加密库</div>
+                    <div class="empty-text">先到「库」标签选择一个加密库并输入密码</div>
+                    <button id="gotoStores" class="primary">去选择加密库</button>
+                </div>
+            </section>
+
+            <section id="view-tasks" class="view">
+                <div class="view-body">
+                    <div id="taskList" class="task-list"></div>
+                </div>
+            </section>
+        </main>
+
+        <nav class="tabbar">
+            <button class="tab active" data-view="files">
+                <svg class="tab-icon tab-icon-line" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3.2 7.4a1.6 1.6 0 0 1 1.6-1.6h4.2l2.2 2.4h8a1.6 1.6 0 0 1 1.6 1.6v8.4a1.6 1.6 0 0 1-1.6 1.6H4.8a1.6 1.6 0 0 1-1.6-1.6V7.4Z" />
+                </svg>
+                <svg class="tab-icon tab-icon-fill" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M3.2 7.4a1.6 1.6 0 0 1 1.6-1.6h4.2l2.2 2.4h8a1.6 1.6 0 0 1 1.6 1.6v8.4a1.6 1.6 0 0 1-1.6 1.6H4.8a1.6 1.6 0 0 1-1.6-1.6V7.4Z" />
+                </svg>
+                <span class="tab-label">文件</span>
+            </button>
+            <button class="tab" data-view="tasks">
+                <svg class="tab-icon tab-icon-line" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="8.4" />
+                    <path d="M12 7.2v5l3.2 2" />
+                </svg>
+                <svg class="tab-icon tab-icon-fill" viewBox="0 0 24 24" fill="currentColor">
+                    <circle cx="12" cy="12" r="8.4" />
+                    <path class="tab-fill-hands" d="M12 7.2v5l3.2 2" fill="none" stroke-width="1.8"
+                        stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <span class="tab-label">任务</span>
+                <span id="taskDot" class="task-dot hidden"></span>
+            </button>
+        </nav>
+    </div>
+
+    <div id="sheetMask" class="mask hidden">
+        <div id="sheet" class="sheet" role="dialog" aria-modal="true">
+            <div class="sheet-grab"></div>
+            <div class="sheet-head">
+                <span id="sheetTitle">标题</span>
+                <button id="sheetClose" class="icon-btn" title="关闭">
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"
+                        stroke-linecap="round">
+                        <path d="M4 4l8 8M12 4l-8 8" />
+                    </svg>
+                </button>
+            </div>
+            <div id="sheetBody" class="sheet-body"></div>
+            <div id="sheetMsg" class="msg"></div>
+            <div id="sheetActions" class="sheet-actions"></div>
+        </div>
+    </div>
+
+    <div id="preview" class="preview hidden">
+        <header class="preview-bar">
+            <button id="previewBack" class="icon-btn" title="返回">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9.5 3.7 5.8 8l3.7 4.3" />
+                </svg>
+            </button>
+            <div class="preview-title">
+                <span id="previewName">—</span>
+                <span id="previewMeta"></span>
+            </div>
+        </header>
+        <div id="previewStage" class="preview-stage"></div>
+    </div>
+
+    <div id="toast" class="toast hidden"></div>
+
+    <script src="js/theme.js"></script>
+    <script src="js/password-crypto.js"></script>
+    <script src="js/index.js"></script>
+</body>
+
+</html>

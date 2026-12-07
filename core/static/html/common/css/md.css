@@ -1,0 +1,140 @@
+.md-content {
+    width: 100%;
+    min-height: 100%;
+    padding: 20px 24px 40px;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 15px;
+    line-height: 1.75;
+    overflow-wrap: anywhere;
+}
+
+.md-content > :first-child {
+    margin-top: 0;
+}
+
+.md-content h1,
+.md-content h2,
+.md-content h3,
+.md-content h4,
+.md-content h5,
+.md-content h6 {
+    margin: 1.4em 0 0.6em;
+    font-weight: 600;
+    line-height: 1.35;
+}
+
+.md-content h1 {
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    font-size: 24px;
+}
+
+.md-content h2 {
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+    font-size: 20px;
+}
+
+.md-content h3 {
+    font-size: 17px;
+}
+
+.md-content h4 {
+    font-size: 15px;
+}
+
+.md-content h5,
+.md-content h6 {
+    color: var(--muted);
+    font-size: 14px;
+}
+
+.md-content p {
+    margin: 0.75em 0;
+}
+
+.md-content a {
+    color: var(--accent);
+    text-decoration: none;
+}
+
+.md-content a:hover {
+    text-decoration: underline;
+}
+
+.md-content ul,
+.md-content ol {
+    margin: 0.6em 0;
+    padding-left: 1.6em;
+}
+
+.md-content li {
+    margin: 0.3em 0;
+}
+
+.md-content blockquote {
+    margin: 0.8em 0;
+    padding: 0.2em 0.9em;
+    border-left: 3px solid var(--accent);
+    background: var(--panel);
+    color: var(--muted);
+}
+
+.md-content code {
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--code-bg);
+    font-family: "Cascadia Mono", Consolas, "Courier New", monospace;
+    font-size: 13px;
+}
+
+.md-content pre {
+    margin: 0.9em 0;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--code-bg);
+    line-height: 1.6;
+    overflow-x: auto;
+}
+
+.md-content pre code {
+    padding: 0;
+    background: none;
+    font-size: 13px;
+    white-space: pre;
+}
+
+.md-content img {
+    max-width: 100%;
+    height: auto;
+}
+
+.md-content table {
+    display: block;
+    width: max-content;
+    max-width: 100%;
+    margin: 0.9em 0;
+    border-collapse: collapse;
+    font-size: 14px;
+    overflow-x: auto;
+}
+
+.md-content th,
+.md-content td {
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    text-align: left;
+}
+
+.md-content th {
+    background: var(--panel);
+    font-weight: 600;
+}
+
+.md-content hr {
+    margin: 1.4em 0;
+    border: 0;
+    border-top: 1px solid var(--border);
+}

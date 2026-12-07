@@ -1,0 +1,110 @@
+:root {
+    color-scheme: dark;
+
+    --bg: #0f172a;
+    --panel: #172033;
+    --border: #263248;
+    --text: #e6ecf5;
+    --muted: #8b9bb4;
+    --accent: #3b82f6;
+    --accent-hover: #2563eb;
+    --success: #22c55e;
+    --danger: #ef4444;
+
+    --bg-glow: #1e3a8a55;
+    --topbar-bg: #101a2e;
+    --input-bg: #0d1526;
+    --code-bg: #0b1322;
+    --row-hover: #1a2336;
+    --row-active: #1e2d47;
+    --danger-soft: #fca5a5;
+    --media-bg: #000;
+}
+
+:root[data-theme="light"] {
+    color-scheme: light;
+
+    --bg: #f4f7fc;
+    --panel: #ffffff;
+    --border: #d9e2ef;
+    --text: #1b2637;
+    --muted: #5f6f88;
+    --accent: #2563eb;
+    --accent-hover: #1d4ed8;
+    --success: #16a34a;
+    --danger: #dc2626;
+
+    --bg-glow: #93c5fd55;
+    --topbar-bg: #ffffff;
+    --input-bg: #ffffff;
+    --code-bg: #f8fafd;
+    --row-hover: #eef3fa;
+    --row-active: #e2ebfb;
+    --danger-soft: #dc2626;
+    --media-bg: #000;
+}
+
+* {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+    touch-action: pan-x pan-y;
+}
+
+body {
+    background: radial-gradient(900px 480px at 15% -10%, var(--bg-glow), transparent), var(--bg);
+    color: var(--text);
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    font-size: 15px;
+    line-height: 1.45;
+    overscroll-behavior: none;
+}
+
+button,
+input {
+    font: inherit;
+    color: inherit;
+}
+
+button {
+    cursor: pointer;
+    border: 0;
+    background: none;
+}
+
+.hidden {
+    display: none !important;
+}
+
+/* ---------- 预览舞台 ---------- */
+
+.preview-stage {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+    background: var(--media-bg);
+}
+
+.preview-stage.plain {
+    background: var(--bg);
+    align-items: stretch;
+    justify-content: stretch;
+}
+
+.preview-stage .stage-note {
+    padding: 40px 24px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.7;
+}

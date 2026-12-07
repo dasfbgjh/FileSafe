@@ -1,0 +1,71 @@
+.html-body {
+    display: flex;
+    flex-direction: column;
+}
+
+.html-toggle {
+    position: fixed;
+    right: calc(16px + env(safe-area-inset-right));
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 64px;
+    padding: 9px 18px;
+    font-size: 13px;
+    line-height: 1.4;
+    font-weight: 500;
+    color: #ffffff;
+    background: var(--accent);
+    border: 1px solid var(--accent);
+    border-radius: 999px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, .35);
+    opacity: .92;
+    transition: background .2s, opacity .2s, transform .15s;
+}
+
+.html-toggle:hover {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+    opacity: 1;
+}
+
+.html-toggle:active {
+    transform: scale(.96);
+}
+
+.html-content {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+}
+
+.html-render {
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    border: 0;
+    background: #ffffff;
+}
+
+.html-text {
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    margin: 0;
+    padding: 14px 16px;
+    box-sizing: border-box;
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+    background: var(--code-bg);
+    color: var(--text);
+    font-family: "Cascadia Mono", Consolas, "Courier New", monospace;
+    font-size: 13px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    tab-size: 4;
+}

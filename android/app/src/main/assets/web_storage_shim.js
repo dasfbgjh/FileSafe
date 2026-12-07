@@ -1,7 +1,7 @@
 (function () {
     "use strict";
 
-    var bridge = window.FileSafeAndroid;
+    var bridge = window.FileSafeChannel;
     if (!bridge || typeof bridge.storageGet !== "function") return;
 
     var cache = null;
