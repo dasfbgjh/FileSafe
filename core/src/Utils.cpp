@@ -317,13 +317,13 @@ std::string contentDisposition( bool download, const std::string &path ) {
 namespace {
 
 fs::path resourceRoot() {
-    static const fs::path root = toPath( RESOURCE_PATH ).lexically_normal();
+    static const fs::path root = cfs::utils::toUtf8Path( RESOURCE_PATH ).lexically_normal();
     return root;
 }
 
 bool resolveLocalResource( const std::string &resName, fs::path &fullPath ) {
     fs::path relative;
-    for ( const fs::path &part : toPath( resName ) ) {
+    for ( const fs::path &part : cfs::utils::toUtf8Path( resName ) ) {
         if ( part == ".." || part.has_root_name() ) {
             return false;
         }
@@ -385,4 +385,4 @@ bool loadResource( const std::string &path, std::string &body ) {
 #endif
 }
 
-} // namespace utils
+} // namespace cfs::utils

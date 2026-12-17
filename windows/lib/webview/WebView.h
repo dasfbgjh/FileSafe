@@ -993,7 +993,7 @@ private:
 
     bool m_initialized = false; ///< 是否已初始化完成
 
-    static constexpr const char *kVirtualHostProtocol = "https://"; // 虚拟主机协议
+    static constexpr const char *kVirtualHostProtocol = "http://"; // 虚拟主机协议
 
     static constexpr const wchar_t *kRegSubKey = L"SOFTWARE\\Microsoft\\EdgeUpdate\\ClientState\\"; ///< Edge Update 注册表子键前缀
     static constexpr const wchar_t *kStableGuid = L"{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}";        ///< Edge Stable 渠道的 GUID

@@ -18,10 +18,8 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/appInfo/AppInfo.cmake)
 # 核心静态库
 add_subdirectory(core)
 
-# 可执行入口（命令行启动）
-if(NOT ANDROID)
-    add_subdirectory(cli)
-endif()
+# 可执行入口
+add_subdirectory(cli)
 
 # Windows 版本可执行入口（GUI 界面）
 if(WIN32)

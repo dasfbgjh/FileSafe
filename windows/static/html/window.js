@@ -177,10 +177,16 @@
         });
     }
 
-    function homeFrameUrl(url) {
+    var homeFrameSeq = 0;
+
+    function homeFrameUrl(url, forceReload) {
         var base = (typeof url === 'string' && url) ? url : '/index.html';
         var hashIndex = base.indexOf('#');
         if (hashIndex >= 0) base = base.slice(0, hashIndex);
+        if (forceReload) {
+            homeFrameSeq += 1;
+            base += (base.indexOf('?') >= 0 ? '&' : '?') + 'fs-reload=' + homeFrameSeq;
+        }
         var snapshot = storageSnapshot();
         if (!Object.keys(snapshot).length) return base;
         return base + STORAGE_HASH_PREFIX + encodeURIComponent(JSON.stringify(snapshot));
@@ -206,7 +212,7 @@
             homeFrame = setupHomeFrame();
             return;
         }
-        homeFrame.src = homeFrameUrl(window.__filesafeHomeUrl);
+        homeFrame.src = homeFrameUrl(window.__filesafeHomeUrl, true);
     }
 
     function setupDataDirDialog() {
