@@ -192,6 +192,16 @@
         return base + STORAGE_HASH_PREFIX + encodeURIComponent(JSON.stringify(snapshot));
     }
 
+    function focusHomeFrame(frame) {
+        if (!frame) return;
+        try {
+            frame.focus();
+        } catch (e) { }
+        try {
+            if (frame.contentWindow) frame.contentWindow.focus();
+        } catch (e) { }
+    }
+
     function setupHomeFrame() {
         var content = document.querySelector('.content');
         if (!content) return;
@@ -200,7 +210,11 @@
         frame.className = 'app-frame';
         frame.setAttribute('frameborder', '0');
         frame.src = homeFrameUrl(window.__filesafeHomeUrl);
+        frame.addEventListener('load', function () {
+            focusHomeFrame(frame);
+        });
         content.appendChild(frame);
+        focusHomeFrame(frame);
         return frame;
     }
 
